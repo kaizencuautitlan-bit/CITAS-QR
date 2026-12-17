@@ -332,6 +332,7 @@
 <script>
   const SUPABASE_URL = 'https://kfspfziawwwzlqfsvpep.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_O8dWIEqgtNt3uSO_964wkg_-3AaUdgV';
+  const MAKE_WEBHOOK_URL = 'https://hook.us2.make.com/b87jnhk99qm05xvvpk16l27hxyarpksn';
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   let citaActualQR = null;
 
@@ -406,6 +407,21 @@
     });
   }
 
+  async function enviarAMake(payloadMake) {
+    try {
+      const res = await fetch(MAKE_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payloadMake)
+      });
+      if (!res.ok) {
+        console.error('Make respondió con estado:', res.status);
+      }
+    } catch (err) {
+      console.error('Error al enviar a Make:', err);
+    }
+  }
+
   document.getElementById('formCita').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('btnGuardar');
@@ -416,17 +432,27 @@
     const hora = document.getElementById('fecha_hora').value;
     const fechaCompleta = new Date(`${dia}T${hora}:00`).toISOString();
 
+    const nombre = document.getElementById('cliente_nombre').value.trim();
+    const telefono = document.getElementById('telefono').value.trim();
+    const correo = document.getElementById('correo').value.trim();
+    const modelo = document.getElementById('modelo').value.trim();
+    const placa = document.getElementById('placa').value.trim().toUpperCase();
+    const vin = document.getElementById('vin').value.trim().toUpperCase();
+    const tipoServicio = document.getElementById('tipo_servicio').value;
+    const requiereValet = document.getElementById('requiere_valet').checked;
+    const notas = document.getElementById('notas').value.trim();
+
     const nuevaCita = {
-      cliente_nombre: document.getElementById('cliente_nombre').value.trim(),
-      telefono: document.getElementById('telefono').value.trim(),
-      correo: document.getElementById('correo').value.trim(),
-      modelo: document.getElementById('modelo').value.trim(),
-      placa: document.getElementById('placa').value.trim().toUpperCase(),
-      vin: document.getElementById('vin').value.trim().toUpperCase(),
-      tipo_servicio: document.getElementById('tipo_servicio').value,
+      cliente_nombre: nombre,
+      telefono: telefono,
+      correo: correo,
+      modelo: modelo,
+      placa: placa,
+      vin: vin,
+      tipo_servicio: tipoServicio,
       fecha_cita: fechaCompleta,
-      requiere_valet: document.getElementById('requiere_valet').checked,
-      notas: document.getElementById('notas').value.trim(),
+      requiere_valet: requiereValet,
+      notas: notas,
       estado: 'Pendiente'
     };
 
@@ -443,6 +469,24 @@
       alert('Error al guardar: ' + error.message);
       return;
     }
+
+    const payloadMake = {
+      test_mode: false,
+      sucursal: 'toyota_cuautitlan',
+      nombre: nombre,
+      telefono: telefono,
+      correo: correo,
+      modelo: modelo,
+      numero_placa: placa,
+      vin: vin,
+      tipo_servicio: tipoServicio,
+      fecha_cita: dia,
+      horario_deseado: `${hora} hrs`,
+      requiere_valet: requiereValet,
+      comentarios_adicionales: notas
+    };
+
+    await enviarAMake(payloadMake);
 
     document.getElementById('formCita').reset();
     mostrarQR(data);
@@ -504,6 +548,3 @@
 </script>
 </body>
 </html>
-```[cite: 3, 4]
-
-Después de guardar en GitHub, espera un minuto y recarga con `Ctrl + F5`[cite: 4]. ¿Ya te aparece el logo arriba a la izquierda?
